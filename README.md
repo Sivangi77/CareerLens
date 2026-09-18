@@ -2,6 +2,10 @@
 
 CareerLens is a full-stack AI-powered Job Application Intelligence Platform that helps job seekers understand job requirements, measure their fit, identify skill gaps, and prepare strategically for interviews.
 
+## 🚀 Live Demo
+
+**[View CareerLens Live →](https://careerlens-topaz.vercel.app)**
+
 ## Features
 
 - 🔐 **Authentication & User Profiles**
