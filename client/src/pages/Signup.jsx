@@ -55,9 +55,19 @@ function Signup() {
     <div className="min-h-screen bg-[#F5F3EE] text-[#17243A]">
       {/* Header */}
       <header className="flex items-center justify-between px-6 py-6 md:px-10 lg:px-14">
-        <Link to="/" className="text-2xl font-bold tracking-[-0.04em]">
-          Career<span className="text-[#8BAE42]">Lens</span>
-        </Link>
+        <div className="flex items-center gap-5">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 rounded-full border border-[#DCDDD7] bg-white px-4 py-2.5 text-sm font-semibold text-[#667085] transition hover:border-[#8BAE42] hover:text-[#17243A]"
+          >
+            <span>←</span>
+            Back to Home
+          </Link>
+
+          <Link to="/" className="text-2xl font-bold tracking-[-0.04em]">
+            Career<span className="text-[#8BAE42]">Lens</span>
+          </Link>
+        </div>
 
         <p className="hidden text-sm text-[#667085] sm:block">
           Already have an account?{" "}
