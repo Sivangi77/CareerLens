@@ -1,6 +1,7 @@
 
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import CareerCopilotDrawer from "../ai/CareerCopilotDrawer";
 
 const navigation = [
     { name: "Dashboard", path: "/dashboard", icon: "⌂" },
@@ -80,6 +81,7 @@ function MainLayout() {
             <main className="min-w-0 flex-1">
                 <Outlet />
             </main>
+            <CareerCopilotDrawer/>
         </div>
     );
 }

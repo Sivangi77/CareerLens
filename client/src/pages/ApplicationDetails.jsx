@@ -1,7 +1,10 @@
+
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import JobAnalysis from "../components/analysis/JobAnalysis.jsx";
 import MatchAnalysis from "../components/analysis/MatchAnalysis";
+import ResumeTailorModal from "../components/ai/ResumeTailorModal";
+import AdaptiveMockInterviewModal from "../components/ai/AdaptiveMockInterviewModal";
 
 import {
   getApplicationById,
@@ -23,6 +26,8 @@ function ApplicationDetails() {
   const [deleting, setDeleting] = useState(false);
 
   const [editing, setEditing] = useState(false);
+  const [showTailorModal, setShowTailorModal] = useState(false);
+  const [showInterviewModal, setShowInterviewModal] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -46,7 +51,7 @@ function ApplicationDetails() {
         });
       } catch (error) {
         setError(
-          error.response?.data?.message || "Failed to load application.",
+          error.response?.data?.message || "Failed to load application."
         );
       } finally {
         setLoading(false);
@@ -94,7 +99,7 @@ function ApplicationDetails() {
       setEditing(false);
     } catch (error) {
       setError(
-        error.response?.data?.message || "Failed to update application.",
+        error.response?.data?.message || "Failed to update application."
       );
     } finally {
       setSaving(false);
@@ -103,7 +108,7 @@ function ApplicationDetails() {
 
   const handleDelete = async () => {
     const confirmed = window.confirm(
-      "Are you sure you want to delete this application?",
+      "Are you sure you want to delete this application?"
     );
 
     if (!confirmed) {
@@ -117,7 +122,7 @@ function ApplicationDetails() {
       navigate("/applications");
     } catch (error) {
       setError(
-        error.response?.data?.message || "Failed to delete application.",
+        error.response?.data?.message || "Failed to delete application."
       );
       setDeleting(false);
     }
@@ -133,7 +138,9 @@ function ApplicationDetails() {
 
   if (error && !application) {
     return (
-      <div className="min-h-screen bg-[#F5F3EE] p-10 text-red-600">{error}</div>
+      <div className="min-h-screen bg-[#F5F3EE] p-10 text-red-600">
+        {error}
+      </div>
     );
   }
 
@@ -223,7 +230,9 @@ function ApplicationDetails() {
                   Status
                 </p>
 
-                <p className="mt-3 text-xl font-bold">{application.status}</p>
+                <p className="mt-3 text-xl font-bold">
+                  {application.status}
+                </p>
               </div>
 
               <div className="rounded-[24px] bg-white p-6">
@@ -280,6 +289,7 @@ function ApplicationDetails() {
                 <MatchAnalysis applicationId={id} />
               </div>
 
+              {/* Next Step */}
               <div className="md:col-span-2 rounded-[24px] border border-[#DCDDD7] bg-white p-6">
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                   <div>
@@ -297,15 +307,72 @@ function ApplicationDetails() {
                     </p>
                   </div>
 
-                  <Link
-                    to={`/applications/${id}/preparation`}
-                    className="shrink-0 rounded-full bg-[#17243A] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
-                  >
-                    Prepare for Interview →
-                  </Link>
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      onClick={() => setShowTailorModal(true)}
+                      className="rounded-full border border-[#8BAE42] bg-[#8BAE42]/15 px-5 py-3 text-sm font-semibold text-[#17243A] transition hover:bg-[#8BAE42]/25"
+                    >
+                      Tailor Resume (AI Agent)
+                    </button>
+
+                    <button
+                      onClick={() => setShowInterviewModal(true)}
+                      className="rounded-full border border-[#17243A] bg-white px-5 py-3 text-sm font-semibold text-[#17243A] transition hover:bg-[#F5F3EE]"
+                    >
+                      Adaptive Mock Interview
+                    </button>
+
+                    <Link
+                      to={`/applications/${id}/preparation`}
+                      className="shrink-0 rounded-full bg-[#17243A] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
+                    >
+                      Study Plan →
+                    </Link>
+                  </div>
                 </div>
               </div>
 
+              {/* Saved Tailored Resume */}
+              {application.tailoredVersion && (
+                <div className="md:col-span-2 rounded-[24px] border border-[#8BAE42]/60 bg-white p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#4D6619]">
+                      Approved Tailored Resume Bullets & Cover Letter
+                    </p>
+
+                    <span className="text-xs text-[#9A9F97]">
+                      Saved{" "}
+                      {new Date(
+                        application.tailoredVersion.approvedAt
+                      ).toLocaleDateString()}
+                    </span>
+                  </div>
+
+                  <ul className="space-y-2 text-sm leading-6 text-[#17243A]">
+                    {(
+                      application.tailoredVersion.tailoredBullets || []
+                    ).map((b, i) => (
+                      <li
+                        key={i}
+                        className="rounded-xl bg-[#F5F3EE] p-3"
+                      >
+                        <span className="font-semibold">
+                          {b.section}:{" "}
+                        </span>
+                        {b.tailored_bullet}
+                      </li>
+                    ))}
+                  </ul>
+
+                  {application.tailoredVersion.coverLetterParagraph && (
+                    <p className="rounded-xl border border-[#DCDDD7] p-4 text-sm leading-6 text-[#667085]">
+                      {application.tailoredVersion.coverLetterParagraph}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Notes */}
               <div className="rounded-[24px] bg-white p-6 md:col-span-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9A9F97]">
                   Notes
@@ -315,6 +382,7 @@ function ApplicationDetails() {
                   {application.notes || "No notes added."}
                 </p>
               </div>
+
               {/* Application Timeline */}
               <div className="rounded-[24px] bg-white p-6 md:col-span-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9A9F97]">
@@ -487,6 +555,32 @@ function ApplicationDetails() {
           </form>
         )}
       </main>
+
+      {/* Resume Tailor Modal */}
+      {showTailorModal && (
+        <ResumeTailorModal
+          applicationId={id}
+          company={application.company}
+          role={application.role}
+          onClose={() => setShowTailorModal(false)}
+          onSaved={(savedRecord) =>
+            setApplication((prev) => ({
+              ...prev,
+              tailoredVersion: savedRecord,
+            }))
+          }
+        />
+      )}
+
+      {/* Adaptive Mock Interview Modal */}
+      {showInterviewModal && (
+        <AdaptiveMockInterviewModal
+          applicationId={id}
+          company={application.company}
+          role={application.role}
+          onClose={() => setShowInterviewModal(false)}
+        />
+      )}
     </div>
   );
 }
