@@ -1,10 +1,17 @@
+import json
+import logging
+import time
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from app.api.agent_routes import router as agent_router
 from app.api.copilot_routes import router as copilot_router
 from app.api.rag_routes import router as rag_router
 from app.core.config import settings
 from app.rag.qdrant_store import init_qdrant_collections
+
+logging.basicConfig(level=logging.INFO, format="%(message)s")
+logger = logging.getLogger("careerlens.ai")
 
 
 @asynccontextmanager
@@ -27,8 +34,29 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def structured_latency_logger(request: Request, call_next):
+    t0 = time.perf_counter()
+    response = await call_next(request)
+    duration_ms = round((time.perf_counter() - t0) * 1000, 2)
+    logger.info(
+        json.dumps(
+            {
+                "event": "http_request",
+                "method": request.method,
+                "path": request.url.path,
+                "status_code": response.status_code,
+                "duration_ms": duration_ms,
+            }
+        )
+    )
+    return response
+
+
 app.include_router(rag_router)
 app.include_router(copilot_router)
+app.include_router(agent_router)
 
 
 @app.get("/health")
