@@ -6,6 +6,7 @@ import {
     deleteApplication,
     getApplicationEvents
 } from "../services/application/applicationService.js";
+import { syncApplicationJdToQdrant } from "../services/aiSyncService.js";
 
 export const createApplicationController = async (req, res, next) => {
     try {
@@ -13,6 +14,8 @@ export const createApplicationController = async (req, res, next) => {
             ...req.body,
             userId: req.userId,
         });
+
+        syncApplicationJdToQdrant(req.userId, application);
 
         res.status(201).json(application);
     } catch (error) {
@@ -81,6 +84,8 @@ export const updateApplicationController = async (req, res, next) => {
                 message: "Application not found",
             });
         }
+
+        syncApplicationJdToQdrant(req.userId, application);
 
         res.status(200).json(application);
     } catch (error) {

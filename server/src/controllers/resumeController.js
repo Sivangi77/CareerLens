@@ -2,6 +2,7 @@ import {
     createResume,
     getResume,
 } from "../services/resume/resumeService.js";
+import { syncResumeToQdrant } from "../services/aiSyncService.js";
 
 export const uploadResumeController = async (req, res, next) => {
     try {
@@ -12,6 +13,7 @@ export const uploadResumeController = async (req, res, next) => {
         }
 
         const resume = await createResume(req.userId, req.file);
+        syncResumeToQdrant(req.userId, resume);
 
         res.status(201).json(resume);
     } catch (error) {
