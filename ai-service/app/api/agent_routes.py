@@ -6,6 +6,9 @@ from pydantic import BaseModel, Field
 from app.agents.mock_interviewer import get_mock_interview_graph
 from app.agents.resume_tailor import get_resume_tailor_graph
 from app.core.security import get_current_user_id
+from fastapi.responses import Response
+from app.tools.github_inspector import inspect_github_repos
+from app.tools.reminder_tool import build_ics_calendar_event, get_urgent_deadlines
 
 router = APIRouter(prefix="/ai", tags=["Agentic Workflows (HITL & Mock Interview)"])
 
@@ -169,3 +172,38 @@ def submit_interview_answer(
         "evaluations": result.get("evaluations", []),
         "study_plan_steps_added": result.get("study_plan_steps_added", 0),
     }
+
+@router.get("/tools/github/{username}")
+def preview_github_repos(
+    username: str,
+    user_id: str = Depends(get_current_user_id),
+):
+    repos = inspect_github_repos(username=username, max_repos=5)
+    return {"success": True, "username": username, "repos": repos}
+
+
+@router.get("/tools/reminders/urgent")
+def list_urgent_reminders(
+    user_id: str = Depends(get_current_user_id),
+):
+    urgent = get_urgent_deadlines(user_id=user_id, hours=48)
+    return {"success": True, "urgent_count": len(urgent), "applications": urgent}
+
+
+@router.get("/tools/reminders/ics/{application_id}")
+def download_application_ics(
+    application_id: str,
+    user_id: str = Depends(get_current_user_id),
+):
+    try:
+        filename, ics_content = build_ics_calendar_event(
+            user_id=user_id, application_id=application_id
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+    return Response(
+        content=ics_content,
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

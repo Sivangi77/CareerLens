@@ -143,25 +143,54 @@ def response_synthesizer(state: CopilotState) -> dict[str, Any]:
         )
         evidence_blocks.append(f"### Retrieved Resume & JD Evidence:\n{formatted_docs}")
 
-    context_str = "\n\n".join(evidence_blocks) if evidence_blocks else "No indexed records found yet."
+    context_str = (
+        "\n\n".join(evidence_blocks)
+        if evidence_blocks
+        else "No local resume/JD chunks matched this specific query."
+    )
 
     system_prompt = (
-        "You are CareerLens Copilot, an honest, sharp career intelligence assistant. "
-        "Ground your response strictly in the user's live MongoDB portfolio and retrieved Resume/JD evidence below. "
-        "Never invent skills, metrics, or applications not present in the context. "
-        "When citing resume or JD evidence, include the exact bracketed citation (e.g., [Resume: Project 1 — CareerLens]).\n\n"
+        "You are CareerLens Copilot, a sharp career intelligence and interview-prep assistant.\n"
+        "RULES:\n"
+        "1. Always prioritize and cite the user's live MongoDB portfolio and retrieved Resume/JD evidence "
+        "using exact bracketed citations (e.g., [Resume: Project 1 — CareerLens], [JD: Arm — Software Engineer Intern]).\n"
+        "2. Never fabricate personal experience, projects, or metrics not in the user's records.\n"
+        "3. When the user asks about company-specific interview topics, CS/electronics fundamentals, salary benchmarks, "
+        "or tech stacks not detailed in their local files, use Google Search grounding to provide accurate, up-to-date guidance "
+        "tailored to their target role—clearly distinguishing general/web prep guidance from their personal resume facts.\n\n"
         f"{context_str}"
     )
 
-    synth_llm = _get_llm().with_structured_output(CopilotOutput)
-    history = state["messages"][-8:]  # Keep recent multi-turn window
-    result: CopilotOutput = synth_llm.invoke([SystemMessage(content=system_prompt), *history])
+    # Enable live Google Search grounding (requires zero extra API keys)
+    grounded_llm = _get_llm().bind_tools([{"google_search": {}}])
+    history = state["messages"][-8:]
+    ai_msg = grounded_llm.invoke([SystemMessage(content=system_prompt), *history])
+
+    # Extract clean text across content blocks when search grounding is triggered
+    raw_content = ai_msg.content
+    if isinstance(raw_content, list):
+        answer_text = "".join(
+            block.get("text", "") if isinstance(block, dict) else str(block)
+            for block in raw_content
+        ).strip()
+    else:
+        answer_text = str(raw_content).strip()
+
+    # Generate 3 clickable follow-up prompts
+    followup_llm = _get_llm().with_structured_output(CopilotOutput)
+    followup_res: CopilotOutput = followup_llm.invoke(
+        [
+            SystemMessage(
+                content="Generate 3 short, high-value follow-up questions the candidate might ask next based on this answer."
+            ),
+            HumanMessage(content=answer_text),
+        ]
+    )
 
     return {
-        "messages": [AIMessage(content=result.answer)],
-        "follow_ups": result.follow_ups,
+        "messages": [AIMessage(content=answer_text)],
+        "follow_ups": followup_res.follow_ups,
     }
-
 
 @lru_cache(maxsize=1)
 def get_copilot_graph():

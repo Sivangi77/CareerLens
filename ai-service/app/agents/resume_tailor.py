@@ -11,6 +11,10 @@ from app.db.mongo_tools import (
     get_application_and_resume,
     save_tailored_application_version,
 )
+from app.tools.github_inspector import (
+    extract_github_username,
+    inspect_github_repos,
+)
 from app.rag.qdrant_store import hybrid_search
 
 
@@ -63,6 +67,8 @@ def analyze_gap_node(state: TailorState) -> dict[str, Any]:
     bundle = get_application_and_resume(uid, app_id)
 
     app_info = bundle["application"]
+    gh_username = extract_github_username(bundle.get("parsedProfile", {}))
+    bundle["github_repos"] = inspect_github_repos(gh_username) if gh_username else []
     query = f"{app_info['role']} {app_info['company']} {' '.join(bundle['jobAnalysis']['requiredSkills'])}"
     resume_hits = hybrid_search(
         collection_name="user_resumes",
@@ -103,11 +109,13 @@ def draft_bullets_node(state: TailorState) -> dict[str, Any]:
         "- Instead, reframe existing achievements using the target JD's terminology and highlight transferable architecture/impact."
     )
 
+    
     user_prompt = (
         f"TARGET APPLICATION:\nCompany: {app_info['company']}\nRole: {app_info['role']}\n"
         f"Required Skills: {analysis['requiredSkills']}\nPreferred Skills: {analysis['preferredSkills']}\n"
         f"Job Description:\n{app_info['jobDescription']}\n\n"
         f"CANDIDATE PARSED RESUME PROFILE:\n{profile}\n\n"
+        f"VERIFIED GITHUB REPOSITORIES:\n{bundle.get('github_repos', [])}\n\n"
         f"RETRIEVED QDRANT EVIDENCE:\n{rag_text}"
     )
 

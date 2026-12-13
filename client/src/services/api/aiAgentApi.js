@@ -116,3 +116,32 @@ export const submitInterviewAnswer = async ({ threadId, answer }) => {
   });
   return res.data;
 };
+
+export const openGoogleCalendarEvent = (application) => {
+  const company = application.company || "Company";
+  const role = application.role || "Role";
+  const title = encodeURIComponent(
+    `CareerLens: ${company} (${role}) — Deadline`
+  );
+  const details = encodeURIComponent(
+    `Status: ${application.status || "Applied"}\nJob URL: ${
+      application.jobUrl || "N/A"
+    }\nReminder from CareerLens AI.`
+  );
+
+  // Schedule a 1-hour block at 09:00 UTC on the deadline date (or tomorrow if no deadline is set)
+  const baseDate = application.deadline
+    ? new Date(application.deadline)
+    : new Date(Date.now() + 24 * 60 * 60 * 1000);
+  baseDate.setUTCHours(9, 0, 0, 0);
+  const endDate = new Date(baseDate.getTime() + 60 * 60 * 1000);
+
+  const fmt = (d) => d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+  const dates = `${fmt(baseDate)}/${fmt(endDate)}`;
+
+  window.open(
+    `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dates}&details=${details}`,
+    "_blank",
+    "noopener,noreferrer"
+  );
+};

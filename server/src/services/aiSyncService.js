@@ -1,13 +1,13 @@
-const AI_SERVICE_URL = process.env.AI_SERVICE_URL || "http://localhost:8000";
-const INTERNAL_SECRET = process.env.INTERNAL_SERVICE_SECRET || "";
-
 const postToAiService = async (path, payload) => {
+    const aiServiceUrl = process.env.AI_SERVICE_URL || "http://localhost:8000";
+    const internalSecret = process.env.INTERNAL_SERVICE_SECRET || "";
+
     try {
-        const res = await fetch(`${AI_SERVICE_URL}${path}`, {
+        const res = await fetch(`${aiServiceUrl}${path}`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "X-Internal-Secret": INTERNAL_SECRET,
+                "x-internal-secret": internalSecret,
             },
             body: JSON.stringify(payload),
         });
