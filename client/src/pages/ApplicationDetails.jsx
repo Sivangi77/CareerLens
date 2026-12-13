@@ -161,7 +161,7 @@ function ApplicationDetails() {
         {!editing ? (
           <>
             {/* Header */}
-            <div className="mt-8 flex flex-col justify-between gap-6 border-b border-[#DCDDD7] pb-8 sm:flex-row sm:items-end">
+            <div className="mt-6 flex flex-col justify-between gap-6 border-b border-[#DCDDD7] pb-7 sm:flex-row sm:items-end">
               <div>
                 <p className="text-sm font-semibold text-[#8BAE42]">
                   Application Details
@@ -179,7 +179,7 @@ function ApplicationDetails() {
               <div className="flex gap-3">
                 <button
                   onClick={() => setEditing(true)}
-                  className="rounded-full border border-[#DCDDD7] bg-white px-5 py-3 text-sm font-semibold"
+                  className="rounded-full border border-[#DCDDD7] bg-white px-5 py-2.5 text-sm font-semibold transition hover:border-[#17243A]"
                 >
                   Edit
                 </button>
@@ -187,61 +187,136 @@ function ApplicationDetails() {
                 <button
                   onClick={handleDelete}
                   disabled={deleting}
-                  className="rounded-full bg-red-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                  className="rounded-full bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
                 >
                   {deleting ? "Deleting..." : "Delete"}
                 </button>
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-3">
-              <span className="rounded-full bg-[#17243A] px-4 py-2 text-sm font-semibold text-white">
+            {/* Above-the-Fold AI Action Command Bar */}
+            <div className="mt-6 flex flex-col justify-between gap-4 rounded-[24px] border border-[#8BAE42]/50 bg-white p-5 shadow-[0_10px_30px_rgba(23,36,58,0.04)] lg:flex-row lg:items-center">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#8BAE42]" />
+                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#4D6619]">
+                    AI Career Studio
+                  </p>
+                </div>
+                <p className="mt-1 text-sm text-[#667085]">
+                  Tailor your resume bullets, run a live adaptive mock
+                  interview, or review your study plan.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  onClick={() => setShowTailorModal(true)}
+                  className="rounded-full bg-[#8BAE42] px-5 py-2.5 text-sm font-semibold text-[#17243A] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#99BD4D]"
+                >
+                  ✦ Tailor Resume
+                </button>
+
+                <button
+                  onClick={() => setShowInterviewModal(true)}
+                  className="rounded-full border border-[#17243A] bg-white px-5 py-2.5 text-sm font-semibold text-[#17243A] transition hover:-translate-y-0.5 hover:bg-[#F5F3EE]"
+                >
+                  Mock Interview
+                </button>
+
+                <Link
+                  to={`/applications/${id}/preparation`}
+                  className="rounded-full bg-[#17243A] px-5 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:opacity-90"
+                >
+                  Study Plan →
+                </Link>
+              </div>
+            </div>
+
+            {/* Quick Section Jump Pills */}
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <span className="rounded-full bg-[#17243A] px-4 py-1.5 text-xs font-semibold text-white">
                 Overview
               </span>
 
               <a
                 href="#jd-analysis"
-                className="rounded-full border border-[#DCDDD7] bg-white px-4 py-2 text-sm font-semibold text-[#667085] transition hover:border-[#8BAE42] hover:text-[#17243A]"
+                className="rounded-full border border-[#DCDDD7] bg-white px-4 py-1.5 text-xs font-semibold text-[#667085] transition hover:border-[#8BAE42] hover:text-[#17243A]"
               >
                 JD Analysis
               </a>
 
               <a
                 href="#match-analysis"
-                className="rounded-full border border-[#DCDDD7] bg-white px-4 py-2 text-sm font-semibold text-[#667085] transition hover:border-[#8BAE42] hover:text-[#17243A]"
+                className="rounded-full border border-[#DCDDD7] bg-white px-4 py-1.5 text-xs font-semibold text-[#667085] transition hover:border-[#8BAE42] hover:text-[#17243A]"
               >
                 Match Analysis
               </a>
-
-              <Link
-                to={`/applications/${id}/preparation`}
-                className="rounded-full border border-[#DCDDD7] bg-white px-4 py-2 text-sm font-semibold text-[#667085] transition hover:border-[#8BAE42] hover:text-[#17243A]"
-              >
-                Preparation
-              </Link>
             </div>
 
-            {/* Details */}
-            <div className="mt-8 grid gap-6 md:grid-cols-2">
+            {/* Top Summary Cards (Status & Deadline with Eye-Catching Calendar Action) */}
+            <div className="mt-6 grid gap-6 md:grid-cols-2">
               <div className="rounded-[24px] bg-white p-6">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9A9F97]">
                   Status
                 </p>
 
-                <p className="mt-3 text-xl font-bold">{application.status}</p>
+                <p className="mt-3 text-2xl font-bold">{application.status}</p>
               </div>
 
-              <div className="rounded-[24px] bg-white p-6">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9A9F97]">
-                  Deadline
-                </p>
+              <div className="flex flex-col justify-between gap-4 rounded-[24px] border border-[#DCDDD7] bg-white p-6 sm:flex-row sm:items-center">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9A9F97]">
+                    Deadline
+                  </p>
 
-                <p className="mt-3 text-xl font-bold">
-                  {application.deadline
-                    ? new Date(application.deadline).toLocaleDateString()
-                    : "No deadline"}
-                </p>
+                  <p className="mt-3 text-2xl font-bold">
+                    {application.deadline
+                      ? new Date(application.deadline).toLocaleDateString()
+                      : "No deadline"}
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => openGoogleCalendarEvent(application)}
+                  className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#DCE8B9] px-4 py-2.5 text-xs font-bold text-[#17243A] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#cfe0a3]"
+                >
+                  <span>📅</span>+ Google Calendar
+                </button>
               </div>
+
+              {application.tailoredVersion && (
+                <div className="space-y-4 rounded-[24px] border border-[#8BAE42]/60 bg-white p-6 md:col-span-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#4D6619]">
+                      Approved Tailored Resume Bullets & Cover Letter
+                    </p>
+                    <span className="text-xs text-[#9A9F97]">
+                      Saved{" "}
+                      {new Date(
+                        application.tailoredVersion.approvedAt,
+                      ).toLocaleDateString()}
+                    </span>
+                  </div>
+
+                  <ul className="space-y-2 text-sm leading-6 text-[#17243A]">
+                    {(application.tailoredVersion.tailoredBullets || []).map(
+                      (b, i) => (
+                        <li key={i} className="rounded-xl bg-[#F5F3EE] p-3">
+                          <span className="font-semibold">{b.section}: </span>
+                          {b.tailored_bullet}
+                        </li>
+                      ),
+                    )}
+                  </ul>
+
+                  {application.tailoredVersion.coverLetterParagraph && (
+                    <p className="rounded-xl border border-[#DCDDD7] p-4 text-sm leading-6 text-[#667085]">
+                      {application.tailoredVersion.coverLetterParagraph}
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="rounded-[24px] bg-white p-6 md:col-span-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9A9F97]">
@@ -274,103 +349,17 @@ function ApplicationDetails() {
                 </p>
               </div>
 
-              <div id="jd-analysis" className="md:col-span-2 scroll-mt-8">
+              <div id="jd-analysis" className="scroll-mt-8 md:col-span-2">
                 <JobAnalysis
                   applicationId={id}
                   jobDescription={application.jobDescription}
                 />
               </div>
 
-              <div id="match-analysis" className="md:col-span-2 scroll-mt-8">
+              <div id="match-analysis" className="scroll-mt-8 md:col-span-2">
                 <MatchAnalysis applicationId={id} />
               </div>
 
-              {/* Next Step */}
-              <div className="md:col-span-2 rounded-[24px] border border-[#DCDDD7] bg-white p-6">
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9A9F97]">
-                      Next Step
-                    </p>
-
-                    <h2 className="mt-2 text-xl font-bold text-[#17243A]">
-                      Prepare for this role
-                    </h2>
-
-                    <p className="mt-1 text-sm leading-6 text-[#667085]">
-                      Get personalized recommendations based on your resume and
-                      this job description.
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-3">
-                    <button
-                      onClick={() => setShowTailorModal(true)}
-                      className="rounded-full border border-[#8BAE42] bg-[#8BAE42]/15 px-5 py-3 text-sm font-semibold text-[#17243A] transition hover:bg-[#8BAE42]/25"
-                    >
-                      Tailor Resume (AI Agent)
-                    </button>
-
-                    <button
-                      onClick={() => setShowInterviewModal(true)}
-                      className="rounded-full border border-[#17243A] bg-white px-5 py-3 text-sm font-semibold text-[#17243A] transition hover:bg-[#F5F3EE]"
-                    >
-                      Adaptive Mock Interview
-                    </button>
-
-                    <button
-                      onClick={() => openGoogleCalendarEvent(application)}
-                      className="rounded-full border border-[#DCDDD7] bg-[#F5F3EE] px-5 py-3 text-sm font-semibold text-[#17243A] transition hover:border-[#8BAE42]"
-                    >
-                      + Google Calendar
-                    </button>
-
-                    <Link
-                      to={`/applications/${id}/preparation`}
-                      className="shrink-0 rounded-full bg-[#17243A] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
-                    >
-                      Study Plan →
-                    </Link>
-                  </div>
-                </div>
-              </div>
-
-              {/* Saved Tailored Resume */}
-              {application.tailoredVersion && (
-                <div className="md:col-span-2 rounded-[24px] border border-[#8BAE42]/60 bg-white p-6 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#4D6619]">
-                      Approved Tailored Resume Bullets & Cover Letter
-                    </p>
-
-                    <span className="text-xs text-[#9A9F97]">
-                      Saved{" "}
-                      {new Date(
-                        application.tailoredVersion.approvedAt,
-                      ).toLocaleDateString()}
-                    </span>
-                  </div>
-
-                  <ul className="space-y-2 text-sm leading-6 text-[#17243A]">
-                    {(application.tailoredVersion.tailoredBullets || []).map(
-                      (b, i) => (
-                        <li key={i} className="rounded-xl bg-[#F5F3EE] p-3">
-                          <span className="font-semibold">{b.section}: </span>
-                          {b.tailored_bullet}
-                        </li>
-                      ),
-                    )}
-                  </ul>
-
-                  {application.tailoredVersion.coverLetterParagraph && (
-                    <p className="rounded-xl border border-[#DCDDD7] p-4 text-sm leading-6 text-[#667085]">
-                      {application.tailoredVersion.coverLetterParagraph}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* Notes */}
               <div className="rounded-[24px] bg-white p-6 md:col-span-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9A9F97]">
                   Notes
