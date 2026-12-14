@@ -10,9 +10,6 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str
     INTERNAL_SERVICE_SECRET: str
 
-    QDRANT_URL: str = "http://localhost:6333"
-    QDRANT_API_KEY: str | None = None
-
     FRONTEND_URL: str = "http://localhost:5173"
 
     # Gemini model names

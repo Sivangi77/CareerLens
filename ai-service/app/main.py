@@ -8,7 +8,8 @@ from app.api.agent_routes import router as agent_router
 from app.api.copilot_routes import router as copilot_router
 from app.api.rag_routes import router as rag_router
 from app.core.config import settings
-from app.rag.qdrant_store import init_qdrant_collections
+from app.rag.mongo_vector_store import init_vector_collections
+from app.api.parse_routes import router as parse_router
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger("careerlens.ai")
@@ -16,7 +17,7 @@ logger = logging.getLogger("careerlens.ai")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_qdrant_collections()
+    init_vector_collections()
     yield
 
 
@@ -33,7 +34,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 
 @app.middleware("http")
 async def structured_latency_logger(request: Request, call_next):
@@ -57,12 +57,12 @@ async def structured_latency_logger(request: Request, call_next):
 app.include_router(rag_router)
 app.include_router(copilot_router)
 app.include_router(agent_router)
-
+app.include_router(parse_router)
 
 @app.get("/health")
 def health_check():
     return {
         "status": "ok",
         "service": "careerlens-ai-service",
-        "qdrant_mode": settings.QDRANT_URL,
+        "vector_store": "mongodb_atlas",
     }

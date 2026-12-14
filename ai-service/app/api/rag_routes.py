@@ -1,12 +1,19 @@
 from typing import Any
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
-from qdrant_client import models
 from app.core.security import get_current_user_id, verify_internal_secret
 from app.rag.chunkers import chunk_job_description, chunk_resume_profile
-from app.rag.qdrant_store import hybrid_search, upsert_chunks
+from app.rag.mongo_vector_store import (
+    COLLECTION_JDS,
+    COLLECTION_RESUMES,
+    COLLECTION_RUBRICS,
+    hybrid_search,
+    upsert_chunks,
+)
 
 router = APIRouter(prefix="/ai", tags=["RAG Knowledge Engine"])
+
+ALLOWED_COLLECTIONS = {COLLECTION_RESUMES, COLLECTION_JDS, COLLECTION_RUBRICS}
 
 
 class ResumeIngestRequest(BaseModel):
@@ -27,7 +34,7 @@ class JDIngestRequest(BaseModel):
 class RetrieveRequest(BaseModel):
     query: str = Field(..., min_length=2)
     collections: list[str] = Field(
-        default=["user_resumes", "job_descriptions", "prep_knowledge_base"]
+        default=[COLLECTION_RESUMES, COLLECTION_JDS, COLLECTION_RUBRICS]
     )
     application_id: str | None = None
     top_k: int = Field(default=5, ge=1, le=15)
@@ -37,17 +44,12 @@ class RetrieveRequest(BaseModel):
 @router.post("/ingest/resume", dependencies=[Depends(verify_internal_secret)])
 def ingest_resume(payload: ResumeIngestRequest):
     chunks = chunk_resume_profile(payload.parsed_profile, payload.file_name)
-    # Replace all previous resume chunks for this user
-    user_filter = models.Filter(
-        must=[models.FieldCondition(key="user_id", match=models.MatchValue(value=payload.user_id))]
-    )
     count = upsert_chunks(
-        collection_name="user_resumes",
+        collection_name=COLLECTION_RESUMES,
         user_id=payload.user_id,
         chunks=chunks,
-        delete_filter=user_filter,
     )
-    return {"success": True, "collection": "user_resumes", "chunks_indexed": count}
+    return {"success": True, "collection": COLLECTION_RESUMES, "chunks_indexed": count}
 
 
 @router.post("/ingest/jd", dependencies=[Depends(verify_internal_secret)])
@@ -59,22 +61,12 @@ def ingest_jd(payload: JDIngestRequest):
         job_description=payload.job_description,
         notes=payload.notes,
     )
-    # Replace previous chunks only for this specific (user_id + application_id)
-    app_filter = models.Filter(
-        must=[
-            models.FieldCondition(key="user_id", match=models.MatchValue(value=payload.user_id)),
-            models.FieldCondition(
-                key="application_id", match=models.MatchValue(value=payload.application_id)
-            ),
-        ]
-    )
     count = upsert_chunks(
-        collection_name="job_descriptions",
+        collection_name=COLLECTION_JDS,
         user_id=payload.user_id,
         chunks=chunks,
-        delete_filter=app_filter,
     )
-    return {"success": True, "collection": "job_descriptions", "chunks_indexed": count}
+    return {"success": True, "collection": COLLECTION_JDS, "chunks_indexed": count}
 
 
 @router.post("/retrieve")
@@ -84,15 +76,14 @@ def retrieve_context(
 ):
     all_hits: list[dict] = []
     for col in payload.collections:
-        if col not in ("user_resumes", "job_descriptions", "prep_knowledge_base"):
+        if col not in ALLOWED_COLLECTIONS:
             continue
         hits = hybrid_search(
             collection_name=col,
             user_id=user_id,
             query=payload.query,
-            limit=payload.top_k,
-            application_id=payload.application_id if col == "job_descriptions" else None,
-            include_shared_kb=(col == "prep_knowledge_base"),
+            top_k=payload.top_k,
+            application_id=payload.application_id if col == COLLECTION_JDS else None,
         )
         all_hits.extend([h for h in hits if h["score"] >= payload.min_score])
 

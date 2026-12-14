@@ -4,60 +4,42 @@ import JobAnalysis from "../../models/JobAnalysis.js";
 import MatchAnalysis from "../../models/MatchAnalysis.js";
 import SkillGapAnalysis from "../../models/SkillGapAnalysis.js";
 import StudyPlan from "../../models/StudyPlan.js";
-
-import generateGeminiContent from "../ai/geminiService.js";
-import { studyPlanPrompt, studyPlanSchema } from "./studyPlanPrompt.js";
+import { callAiService } from "../aiSyncService.js";
 
 const generateStudyPlan = async (applicationId, userId) => {
-  const application = await Application.findOne({
-    _id: applicationId,
-    userId,
-  });
-
+  const application = await Application.findOne({ _id: applicationId, userId });
   if (!application) {
     throw new Error("Application not found.");
   }
 
   const resume = await Resume.findOne({ userId });
-
   if (!resume) {
     throw new Error("Resume not found.");
   }
 
-  const jobAnalysis = await JobAnalysis.findOne({
-    applicationId,
-  });
-
+  const jobAnalysis = await JobAnalysis.findOne({ applicationId });
   if (!jobAnalysis) {
     throw new Error(
-      "Job analysis not found. Analyze the job description first.",
+      "Job analysis not found. Analyze the job description first."
     );
   }
 
-  const matchAnalysis = await MatchAnalysis.findOne({
-    applicationId,
-  });
-
+  const matchAnalysis = await MatchAnalysis.findOne({ applicationId });
   if (!matchAnalysis) {
     throw new Error(
-      "Match analysis not found. Analyze the application match first.",
+      "Match analysis not found. Analyze the application match first."
     );
   }
 
-  const skillGapAnalysis = await SkillGapAnalysis.findOne({
-    applicationId,
-  });
-
+  const skillGapAnalysis = await SkillGapAnalysis.findOne({ applicationId });
   if (!skillGapAnalysis) {
     throw new Error(
-      "Skill-gap analysis not found. Generate skill-gap recommendations first.",
+      "Skill-gap analysis not found. Generate skill-gap recommendations first."
     );
   }
 
-  const response = await generateGeminiContent({
-    model: "gemini-3.6-flash",
-
-    contents: studyPlanPrompt({
+  const { result: generatedPlan } = await callAiService("/ai/parse/study-plan", {
+    data: {
       resumeSkills: resume.parsedProfile?.skills || [],
       requiredSkills: jobAnalysis.requiredSkills || [],
       preferredSkills: jobAnalysis.preferredSkills || [],
@@ -65,15 +47,8 @@ const generateStudyPlan = async (applicationId, userId) => {
       partialSkills: matchAnalysis.partialSkills || [],
       missingSkills: matchAnalysis.missingSkills || [],
       skillGapRecommendations: skillGapAnalysis.recommendations || [],
-    }),
-
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: studyPlanSchema,
     },
   });
-
-  const generatedPlan = JSON.parse(response.text);
 
   const plan = {
     overview: generatedPlan.overview || "",
@@ -88,13 +63,11 @@ const generateStudyPlan = async (applicationId, userId) => {
     })),
   };
 
-  const studyPlan = await StudyPlan.findOneAndUpdate({ applicationId }, plan, {
+  return await StudyPlan.findOneAndUpdate({ applicationId }, plan, {
     returnDocument: "after",
     upsert: true,
     runValidators: true,
   });
-
-  return studyPlan;
 };
 
 const getStudyPlan = async (applicationId, userId) => {
@@ -115,7 +88,7 @@ const updateStudyTask = async (
   userId,
   stepOrder,
   taskIndex,
-  completed,
+  completed
 ) => {
   const application = await Application.findOne({
     _id: applicationId,

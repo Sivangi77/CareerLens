@@ -1,27 +1,27 @@
 import Resume from "../../models/Resume.js";
 import cloudinary from "../../config/cloudinary.js";
-import extractPdfText from "../../utils/pdfParser.js";
-import parseResumeWithGemini from "./geminiResumeParser.js";
-import https from "https";
 
-const downloadFile = (url) => {
-  return new Promise((resolve, reject) => {
-    https
-      .get(url, (response) => {
-        const chunks = [];
+const parseResumeViaLangChain = async (fileBuffer, fileName) => {
+  const aiServiceUrl = process.env.AI_SERVICE_URL || "http://localhost:8000";
+  const internalSecret = process.env.INTERNAL_SERVICE_SECRET || "";
 
-        response.on("data", (chunk) => {
-          chunks.push(chunk);
-        });
+  const formData = new FormData();
+  const blob = new Blob([fileBuffer], { type: "application/pdf" });
+  formData.append("file", blob, fileName || "resume.pdf");
 
-        response.on("end", () => {
-          resolve(Buffer.concat(chunks));
-        });
-
-        response.on("error", reject);
-      })
-      .on("error", reject);
+  const res = await fetch(`${aiServiceUrl}/ai/parse/resume`, {
+    method: "POST",
+    headers: { "x-internal-secret": internalSecret },
+    body: formData,
   });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`LangChain resume parser failed: ${errText}`);
+  }
+
+  const data = await res.json();
+  return data.parsed_profile;
 };
 
 export const createResume = async (userId, file) => {
@@ -32,16 +32,17 @@ export const createResume = async (userId, file) => {
         resource_type: "raw",
       },
       (error, result) => {
-        if (error) {
-          reject(error);
-        } else {
-          resolve(result);
-        }
-      },
+        if (error) reject(error);
+        else resolve(result);
+      }
     );
-
     uploadStream.end(file.buffer);
   });
+
+  const parsedProfile = await parseResumeViaLangChain(
+    file.buffer,
+    file.originalname
+  );
 
   const resume = await Resume.findOneAndUpdate(
     { userId },
@@ -49,31 +50,14 @@ export const createResume = async (userId, file) => {
       userId,
       fileName: file.originalname,
       fileUrl: result.secure_url,
-      parsedProfile: {
-        summary: "",
-        skills: [],
-        experience: [],
-        education: [],
-        projects: [],
-        certifications: [],
-      },
+      parsedProfile,
     },
     {
       returnDocument: "after",
       upsert: true,
       runValidators: true,
-    },
+    }
   );
-
-  const pdfBuffer = await downloadFile(resume.fileUrl);
-
-  const resumeText = await extractPdfText(pdfBuffer);
-
-  const parsedProfile = await parseResumeWithGemini(resumeText);
-
-  resume.parsedProfile = parsedProfile;
-
-  await resume.save();
 
   return resume;
 };
@@ -81,4 +65,3 @@ export const createResume = async (userId, file) => {
 export const getResume = async (userId) => {
   return await Resume.findOne({ userId }).sort({ createdAt: -1 });
 };
-

@@ -13,7 +13,7 @@ from app.db.mongo_tools import (
     get_upcoming_deadlines,
     get_user_applications,
 )
-from app.rag.qdrant_store import hybrid_search
+from app.rag.mongo_vector_store import COLLECTION_JDS, COLLECTION_RESUMES, hybrid_search
 
 
 class CopilotState(TypedDict):
@@ -113,20 +113,18 @@ def rag_retriever_node(state: CopilotState) -> dict[str, Any]:
     )
 
     hits: list[dict[str, Any]] = []
-    for col in ("user_resumes", "job_descriptions", "prep_knowledge_base"):
+    for col in (COLLECTION_RESUMES, COLLECTION_JDS):
         col_hits = hybrid_search(
             collection_name=col,
             user_id=uid,
             query=last_user_msg,
-            limit=4,
-            application_id=app_id if col == "job_descriptions" else None,
-            include_shared_kb=(col == "prep_knowledge_base"),
+            top_k=4,
+            application_id=app_id if col == COLLECTION_JDS else None,
         )
         hits.extend([h for h in col_hits if h["score"] >= 0.1])
 
     hits.sort(key=lambda x: x["score"], reverse=True)
     return {"retrieved_docs": hits[:6]}
-
 
 def response_synthesizer(state: CopilotState) -> dict[str, Any]:
     mongo_ctx = state.get("mongo_context") or {}

@@ -15,7 +15,7 @@ from app.tools.github_inspector import (
     extract_github_username,
     inspect_github_repos,
 )
-from app.rag.qdrant_store import hybrid_search
+from app.rag.mongo_vector_store import COLLECTION_JDS, COLLECTION_RESUMES, hybrid_search
 
 
 class BulletRewrite(BaseModel):
@@ -71,16 +71,16 @@ def analyze_gap_node(state: TailorState) -> dict[str, Any]:
     bundle["github_repos"] = inspect_github_repos(gh_username) if gh_username else []
     query = f"{app_info['role']} {app_info['company']} {' '.join(bundle['jobAnalysis']['requiredSkills'])}"
     resume_hits = hybrid_search(
-        collection_name="user_resumes",
+        collection_name=COLLECTION_RESUMES,
         user_id=uid,
         query=query,
-        limit=5,
+        top_k=5,
     )
     jd_hits = hybrid_search(
-        collection_name="job_descriptions",
+        collection_name=COLLECTION_JDS,
         user_id=uid,
         query=query,
-        limit=4,
+        top_k=4,
         application_id=app_id,
     )
 
