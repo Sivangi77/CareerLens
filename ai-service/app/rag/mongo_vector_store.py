@@ -4,6 +4,7 @@ from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_mongodb import MongoDBAtlasVectorSearch
 from app.core.config import settings
 from app.db.mongo_tools import get_mongo_db
+from functools import lru_cache
 
 COLLECTION_RESUMES = "user_resumes"
 COLLECTION_JDS = "job_descriptions"
