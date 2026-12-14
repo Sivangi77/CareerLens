@@ -191,7 +191,7 @@ function Signup() {
                 <input
                   type="text"
                   name="name"
-                  placeholder="e.g. Sivangi Kashyap"
+                  placeholder="e.g. John Doe"
                   value={formData.name}
                   onChange={handleChange}
                   className="w-full rounded-xl border border-[#E2E3DE] bg-[#FAFAF8] px-4 py-3.5 text-sm outline-none transition placeholder:text-[#A1A5A0] focus:border-[#9FBC5C] focus:bg-white focus:ring-4 focus:ring-[#B7D86A]/15"
