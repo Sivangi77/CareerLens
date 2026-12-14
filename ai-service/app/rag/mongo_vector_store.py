@@ -10,12 +10,13 @@ COLLECTION_JDS = "job_descriptions"
 COLLECTION_RUBRICS = "interview_rubrics"
 
 
+@lru_cache(maxsize=1)
 def _get_embeddings() -> GoogleGenerativeAIEmbeddings:
     return GoogleGenerativeAIEmbeddings(
         model=settings.GEMINI_EMBED_MODEL,
         google_api_key=settings.GEMINI_API_KEY,
+        output_dimensionality=768,
     )
-
 
 def get_vector_store() -> MongoDBAtlasVectorSearch:
     db = get_mongo_db()
